@@ -1,75 +1,65 @@
-# React + TypeScript + Vite
+# 🌿 Farmly Web Client (`farmly-web-client`)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Giao diện ứng dụng web thương mại điện tử nông sản sạch và cổng quản trị vận hành nội bộ **Farmly**, được xây dựng bằng **React, TypeScript, Vite** và **Tailwind CSS**.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+### ✨ Tính năng Nổi bật
 
-## React Compiler
+- **Cổng mua sắm & Truy xuất nguồn gốc minh bạch (Storefront):**
+  - Duyệt danh mục nông sản VietGAP, săn ưu đãi **Flash Sale** và đăng ký **Gói nông sản định kỳ**.
+  - **Trang truy xuất QR công khai:** Khách hàng quét mã QR trên bao bì để xem trực tiếp ngày thu hoạch, hạn sử dụng, tiêu chuẩn lô hàng và toàn bộ nhật ký canh tác tại nông trại.
+  - **Thanh toán VietQR liền mạch:** Tích hợp mã QR PayOS kèm cơ chế tự động kiểm tra trạng thái thanh toán (_Polling_) mỗi 3 giây và cập nhật đơn hàng tức thì.
+- **Hệ thống Dashboard phân quyền theo vai trò (Role-Based Access Control):**
+  - **Không gian Khách hàng:** Quản lý đơn hàng, theo dõi lịch giao gói định kỳ, gửi khiếu nại kèm minh chứng hình ảnh/video và đánh giá sản phẩm.
+  - **Không gian Vận hành (Admin / Sales / Farm Staff):** Giao diện quản trị trực quan với Sidebar cố định, bảng dữ liệu tối ưu thao tác nhanh cho quản lý lô hàng FEFO, duyệt đơn, xử lý khiếu nại và thống kê doanh thu.
+- **Thiết kế Responsive đa thiết bị:** Tương thích mượt mà từ màn hình Desktop đến điện thoại di động (`375px` – `1440px`).
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+---
 
-## Expanding the ESLint configuration
+### 🛠️ Công nghệ sử dụng
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- **Core:** React 19, TypeScript, Vite
+- **Styling & Icons:** Tailwind CSS, Lucide React
+- **Routing & HTTP Client:** React Router DOM, Axios (Interceptors tự động đính kèm Token & xử lý hết hạn phiên)
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+---
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+### 📸 Hình ảnh Giao diện Thực tế
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+|         Trang chủ & Danh mục Sản phẩm          |           Truy xuất Nguồn gốc QR theo Lô           |
+| :--------------------------------------------: | :------------------------------------------------: |
+| ![Trang chủ Farmly](docs/screenshots/home.png) | ![Gói định kỳ](docs/screenshots/subscriptions.png) |
 
+|          Thanh toán VietQR (PayOS)           |            Dashboard Quản lý Lô hàng FEFO             |
+| :------------------------------------------: | :---------------------------------------------------: |
+| ![Thanh toán](docs/screenshots/checkout.png) | ![Dashboard Quản trị](docs/screenshots/dashboard.png) |
+
+---
+
+### 💻 Hướng dẫn Cài đặt & Chạy Local
+
+**1. Clone repository và cài đặt thư viện:**
+
+```bash
+git clone [https://github.com/Farmly-project/farmly-web-client.git](https://github.com/Farmly-project/farmly-web-client.git)
+cd farmly-web-client
+npm install
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+**2. Cấu hình biến môi trường:**
+Tạo file `.env` ở thư mục gốc và trỏ tới địa chỉ Backend API:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+```env
+VITE_API_BASE_URL=http://localhost:5000/api
+```
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+**3. Khởi chạy ứng dụng:**
 
+```bash
+# Chạy môi trường development (hỗ trợ mở qua mạng LAN bằng --host)
+npm run dev
+
+# Build bản production
+npm run build
 ```
