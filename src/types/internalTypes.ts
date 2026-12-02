@@ -18,6 +18,13 @@ export interface ApiResponse<T> {
   data: T;
 }
 
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total_items: number;
+  total_pages: number;
+}
+
 export interface DashboardSummary {
   period: { start_date: string; end_date: string };
   revenue: {
@@ -105,18 +112,73 @@ export interface FarmingLogItem {
   logged_at: string;
 }
 
+export interface FefoAllocationItem {
+  priority: number;
+  batch_id: number;
+  batch_code: string;
+  exp_date: string;
+  available_quantity: number;
+  allocated_quantity: number;
+}
+
+export interface FefoSuggestedBatchItem {
+  priority: number;
+  batch_id: number;
+  batch_code: string;
+  harvest_date?: string | null;
+  exp_date: string;
+  available_quantity: number;
+  flash_sale_price?: number | null;
+}
+
+export interface FefoSuggestResult {
+  product_id: number;
+  product_name: string;
+  requested_quantity?: number;
+  total_available_quantity: number;
+  is_sufficient?: boolean;
+  shortage_quantity?: number;
+  allocations?: FefoAllocationItem[];
+  suggested_batches?: FefoSuggestedBatchItem[];
+}
+
+export interface OrderBatchAllocation {
+  id: number;
+  batch_id: number;
+  quantity: number;
+  created_at?: string;
+  batch?: {
+    id: number;
+    batch_code: string;
+    harvest_date?: string | null;
+    exp_date?: string | null;
+    qr_code?: string | null;
+  };
+}
+
 export interface OrderItemSummary {
   id: number;
   product_id: number;
   product_name: string;
   quantity: number;
   unit_price: number;
+  batch_allocations?: OrderBatchAllocation[];
   order_details?: Array<{
     id: number;
     batch_id: number;
     quantity: number;
     batch?: { batch_code: string; exp_date: string };
   }>;
+}
+
+export interface OrderPaymentSummary {
+  id: number;
+  payment_method: "payos" | "cod" | string;
+  payment_type?: string;
+  transaction_id?: string | null;
+  status: string;
+  amount: number;
+  paid_at?: string | null;
 }
 
 export interface OrderRecord {
@@ -136,9 +198,16 @@ export interface OrderRecord {
   distance_km: number;
   shipping_fee: number;
   total_amount: number;
+  customer_note?: string | null;
+  cancel_reason?: string | null;
+  expected_delivery_date?: string | null;
+  delivered_at?: string | null;
   created_at: string;
   items?: OrderItemSummary[];
+  payments?: OrderPaymentSummary[];
 }
+
+export type ComplaintStatus = "pending" | "approved" | "rejected" | "resolved";
 
 export interface ComplaintRecord {
   id: number;
@@ -147,13 +216,16 @@ export interface ComplaintRecord {
   reason: string;
   description?: string | null;
   requested_resolution: "refund" | "replacement";
-  status: "pending" | "approved" | "rejected" | "resolved";
+  status: ComplaintStatus;
   refund_amount?: number | null;
+  replacement_order_id?: number | null;
   sales_note?: string | null;
   created_at: string;
-  media?: Array<{ id: number; media_type: "image" | "video"; url: string }>;
+  media?: Array<{ id: number; media_type: "image" | "video"; url: string; size_kb?: number }>;
   order_item?: {
     id: number;
+    order_id?: number;
+    product_id?: number;
     product_name: string;
     quantity: number;
     unit_price: number;
@@ -162,8 +234,32 @@ export interface ComplaintRecord {
       order_number: string;
       customer_name: string;
       customer_phone: string;
+      shipping_address?: string;
+      delivered_at?: string | null;
+      total_amount?: number;
     };
+    batch_allocations?: Array<{
+      id?: number;
+      quantity: number;
+      batch?: {
+        id: number;
+        batch_code: string;
+        harvest_date?: string | null;
+        exp_date?: string | null;
+      };
+    }>;
   };
+  replacement_order?: {
+    id: number;
+    order_number: string;
+    status: string;
+    created_at: string;
+  } | null;
+  handler?: {
+    id: string;
+    full_name: string;
+    email: string;
+  } | null;
 }
 
 export interface NotificationItem {

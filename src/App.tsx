@@ -15,11 +15,11 @@ import PaymentResultPage from "./pages/customer/PaymentResultPage";
 import TraceabilityPage from "./pages/public/TraceabilityPage";
 import SubscriptionListPage from "./pages/customer/SubscriptionListPage";
 
-// Legacy Sales layout (giữ cho /sales/*)
-import SalesLayout from "./layouts/SalesLayout";
-import OrderConfirmPage from "./pages/sales/OrderConfirmPage";
-import FlashSaleConfigPage from "./pages/sales/FlashSaleConfigPage";
-import ComplaintQueuePage from "./pages/sales/ComplaintQueuePage";
+// Legacy Sales layout (chuyển hướng sang /admin/* dùng chung AdminLayout)
+// import SalesLayout from "./layouts/SalesLayout";
+// import OrderConfirmPage from "./pages/sales/OrderConfirmPage";
+// import FlashSaleConfigPage from "./pages/sales/FlashSaleConfigPage";
+// import ComplaintQueuePage from "./pages/sales/ComplaintQueuePage";
 
 // Legacy Dashboard layout (giữ /dashboard/* để không break bookmark cũ)
 import { InternalDashboardLayout } from "./components/layout/InternalDashboard";
@@ -39,6 +39,14 @@ import { AdminInventoryPage } from "./pages/admin/AdminInventoryPage";
 
 import { useAuth } from "./hooks/useAuth";
 import type { AuthUser as InternalAuthUser } from "./types/internalTypes";
+
+function AdminIndexRedirect() {
+  const { user } = useAuth();
+  const role = user?.role?.trim().toLowerCase();
+  if (role === "sales") return <Navigate to="/admin/orders" replace />;
+  if (role === "farm_staff") return <Navigate to="/admin/farm/batches" replace />;
+  return <Navigate to="/admin/dashboard" replace />;
+}
 
 function App() {
   const { user, logout } = useAuth();
@@ -79,16 +87,13 @@ function App() {
       </Route>
 
       {/* ═══════════════════════════════════════════════════════════
-          LEGACY SALES ROUTES — /sales/* (giữ cho Sales dùng /sales)
+          LEGACY SALES & FARM SHORTCUTS → /admin/* (dùng chung AdminLayout)
       ═══════════════════════════════════════════════════════════ */}
-      <Route element={<ProtectedRoute allowedRoles={["sales", "admin"]} />}>
-        <Route path="/sales" element={<SalesLayout />}>
-          <Route index element={<Navigate to="orders" replace />} />
-          <Route path="orders" element={<OrderConfirmPage />} />
-          <Route path="flash-sale" element={<FlashSaleConfigPage />} />
-          <Route path="complaints" element={<ComplaintQueuePage />} />
-        </Route>
-      </Route>
+      <Route path="/sales" element={<Navigate to="/admin/orders" replace />} />
+      <Route path="/sales/orders" element={<Navigate to="/admin/orders" replace />} />
+      <Route path="/sales/complaints" element={<Navigate to="/admin/complaints" replace />} />
+      <Route path="/farm/batches" element={<Navigate to="/admin/farm/batches" replace />} />
+      <Route path="/farm/disposals" element={<Navigate to="/admin/farm/disposals" replace />} />
 
       {/* ═══════════════════════════════════════════════════════════
           LEGACY DASHBOARD ROUTES — /dashboard/*
@@ -124,11 +129,15 @@ function App() {
           >
             <Route
               path="farm/batches"
-              element={<FarmBatchesPage key="farm-batches" defaultView="batches" />}
+              element={
+                <FarmBatchesPage key="farm-batches" defaultView="batches" />
+              }
             />
             <Route
               path="farm/disposals"
-              element={<FarmBatchesPage key="farm-disposals" defaultView="disposals" />}
+              element={
+                <FarmBatchesPage key="farm-disposals" defaultView="disposals" />
+              }
             />
           </Route>
 
@@ -140,13 +149,13 @@ function App() {
       </Route>
 
       {/* ═══════════════════════════════════════════════════════════
-          ADMIN ROUTES MỚI — /admin/*
-          Dùng RoleGuard + AdminLayout (sidebar phân quyền)
-          Hỗ trợ role: admin | sales | warehouse
+          ADMIN / SALES / FARM_STAFF AREA — /admin/*
+          Dùng chung RoleGuard + AdminLayout (sidebar phân quyền theo role)
+          Hỗ trợ role: admin | sales | farm_staff
       ═══════════════════════════════════════════════════════════ */}
       <Route element={<RoleGuard />}>
         <Route path="/admin" element={<AdminLayout />}>
-          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route index element={<AdminIndexRedirect />} />
 
           {/* Admin-only */}
           <Route element={<RoleGuard allowedRoles={["admin"]} />}>
@@ -155,12 +164,36 @@ function App() {
             <Route path="accounts" element={<AdminAccountsPage />} />
             <Route path="settings" element={<AdminSystemPage />} />
             <Route
+              path="inventory"
+              element={<AdminInventoryPage key="alerts" defaultTab="alerts" />}
+            />
+            <Route
+              path="inventory/batches"
+              element={
+                <AdminInventoryPage key="batches" defaultTab="batches" />
+              }
+            />
+          </Route>
+
+          {/* Admin + Farm Staff */}
+          <Route element={<RoleGuard allowedRoles={["admin", "farm_staff"]} />}>
+            <Route
               path="farm/batches"
-              element={<FarmBatchesPage key="admin-farm-batches" defaultView="batches" />}
+              element={
+                <FarmBatchesPage
+                  key="admin-farm-batches"
+                  defaultView="batches"
+                />
+              }
             />
             <Route
               path="farm/disposals"
-              element={<FarmBatchesPage key="admin-farm-disposals" defaultView="disposals" />}
+              element={
+                <FarmBatchesPage
+                  key="admin-farm-disposals"
+                  defaultView="disposals"
+                />
+              }
             />
           </Route>
 
@@ -168,18 +201,6 @@ function App() {
           <Route element={<RoleGuard allowedRoles={["admin", "sales"]} />}>
             <Route path="orders" element={<SalesOrdersPage />} />
             <Route path="complaints" element={<SalesComplaintsPage />} />
-          </Route>
-
-          {/* Admin + Warehouse */}
-          <Route element={<RoleGuard allowedRoles={["admin"]} />}>
-            <Route
-              path="inventory"
-              element={<AdminInventoryPage key="alerts" defaultTab="alerts" />}
-            />
-            <Route
-              path="inventory/batches"
-              element={<AdminInventoryPage key="batches" defaultTab="batches" />}
-            />
           </Route>
         </Route>
       </Route>

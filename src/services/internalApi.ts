@@ -1,17 +1,38 @@
-import axiosClient from "./apiClient"; // Axios instance đã gắn Bearer JWT & Refresh Token Interceptor
+import axiosClient, { ApiError } from "./apiClient"; // Sử dụng apiClient.ts chuẩn hóa JWT & Refresh Token
 import type {
   ApiResponse,
   AuthUser,
   BatchItem,
   ComplaintRecord,
+  ComplaintStatus,
   DashboardSummary,
   DisposalBatchReport,
   FarmingLogItem,
+  FefoSuggestResult,
   NotificationItem,
   OrderRecord,
+  PaginationMeta,
   RevenueByDayItem,
   SystemSettings,
 } from "../types/internalTypes";
+
+/** Trích xuất thông điệp lỗi chi tiết từ ApiError (bao gồm lỗi Zod validator). */
+export function extractInternalErrorMessage(
+  err: unknown,
+  fallback = "Đã có lỗi xảy ra, vui lòng thử lại.",
+): string {
+  if (err instanceof ApiError) {
+    const payload = err.data as
+      | { message?: string; errors?: Array<{ field?: string; message?: string }> }
+      | undefined;
+    const firstFieldError = payload?.errors?.[0]?.message;
+    return firstFieldError || payload?.message || err.message || fallback;
+  }
+  if (err instanceof Error && err.message) {
+    return err.message;
+  }
+  return fallback;
+}
 
 export const internalApi = {
   // --- AUTH & NOTIFICATIONS (Dùng chung 3 vai trò) ---
@@ -96,7 +117,8 @@ export const internalApi = {
     axiosClient.put<ApiResponse<SystemSettings>>("/settings", payload),
 
   // --- ADMIN: DANH MỤC & SẢN PHẨM ---
-  getCategories: () => axiosClient.get<ApiResponse<any[]>>("/categories"),
+  getCategories: () =>
+    axiosClient.get<ApiResponse<Record<string, unknown>[]>>("/categories"),
   createCategory: (payload: {
     name: string;
     description?: string;
@@ -106,7 +128,7 @@ export const internalApi = {
 
   getProducts: (params?: { page?: number; limit?: number; search?: string }) =>
     axiosClient.get("/products", { params }),
-  createProduct: (payload: Record<string, any>) =>
+  createProduct: (payload: Record<string, unknown>) =>
     axiosClient.post("/products", payload),
   uploadCertification: (productId: number, formData: FormData) =>
     axiosClient.post(`/products/${productId}/certifications`, formData, {
@@ -158,8 +180,16 @@ export const internalApi = {
   }) => axiosClient.post("/inventory-disposals", payload),
 
   // --- SALES (+ ADMIN): ĐƠN HÀNG FEFO, FLASH SALE & KHIẾU NẠI ---
-  getOrders: (params?: { status?: string; search?: string }) =>
-    axiosClient.get<ApiResponse<{ items: OrderRecord[] }>>("/orders", {
+  getOrders: (params?: {
+    page?: number;
+    limit?: number;
+    status?: string;
+    search?: string;
+    date?: string;
+  }) =>
+    axiosClient.get<
+      ApiResponse<{ items: OrderRecord[]; pagination: PaginationMeta }>
+    >("/orders", {
       params,
     }),
 
@@ -167,16 +197,26 @@ export const internalApi = {
     axiosClient.get<ApiResponse<OrderRecord>>(`/orders/${id}`),
 
   suggestFefo: (productId: number, quantity?: number) =>
-    axiosClient.get<ApiResponse<BatchItem[]>>("/batches/fefo/suggest", {
+    axiosClient.get<ApiResponse<FefoSuggestResult>>("/batches/fefo/suggest", {
       params: { product_id: productId, quantity },
     }),
 
   confirmOrderFefo: (orderId: number) =>
     axiosClient.post<ApiResponse<OrderRecord>>(`/orders/${orderId}/confirm`),
 
-  updateOrderStatus: (orderId: number, status: OrderRecord["status"]) =>
+  updateOrderStatus: (
+    orderId: number,
+    status: OrderRecord["status"],
+    cancelReason?: string,
+  ) =>
     axiosClient.patch<ApiResponse<OrderRecord>>(`/orders/${orderId}/status`, {
       status,
+      ...(cancelReason ? { cancel_reason: cancelReason } : {}),
+    }),
+
+  cancelOrder: (orderId: number, cancelReason?: string) =>
+    axiosClient.patch<ApiResponse<OrderRecord>>(`/orders/${orderId}/cancel`, {
+      ...(cancelReason ? { cancel_reason: cancelReason } : {}),
     }),
 
   setBatchFlashSale: (
@@ -191,10 +231,19 @@ export const internalApi = {
       payload,
     ),
 
-  getComplaints: (params?: { status?: string }) =>
-    axiosClient.get<ApiResponse<{ items: ComplaintRecord[] }>>("/complaints", {
+  getComplaints: (params?: {
+    page?: number;
+    limit?: number;
+    status?: ComplaintStatus;
+  }) =>
+    axiosClient.get<
+      ApiResponse<{ items: ComplaintRecord[]; pagination: PaginationMeta }>
+    >("/complaints", {
       params,
     }),
+
+  getComplaintDetail: (complaintId: number) =>
+    axiosClient.get<ApiResponse<ComplaintRecord>>(`/complaints/${complaintId}`),
 
   handleComplaint: (
     complaintId: number,

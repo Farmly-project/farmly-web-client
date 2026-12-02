@@ -2,22 +2,24 @@
 // Bảo vệ route /admin/* — chặn truy cập trái phép theo role.
 // verbatimModuleSyntax: import type cho mọi interface/type.
 
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
-import { useAuth } from '../../hooks/useAuth'
-import type { UserRole } from '../../contexts/AuthContext'
+import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { useAuth } from "../../hooks/useAuth";
+import type { UserRole } from "../../contexts/AuthContext";
 
 /** Role nội bộ được phép vào /admin */
-const INTERNAL_ROLES: UserRole[] = ['admin', 'sales']
+const INTERNAL_ROLES: UserRole[] = ["admin", "sales", "farm_staff"];
 
 /** Đường dẫn mặc định theo role khi không có quyền vào route yêu cầu */
 function getDefaultPath(role: UserRole): string {
   switch (role) {
-    case 'admin':
-      return '/admin/dashboard'
-    case 'sales':
-      return '/admin/orders'
+    case "admin":
+      return "/admin/dashboard";
+    case "sales":
+      return "/admin/orders";
+    case "farm_staff":
+      return "/admin/farm/batches";
     default:
-      return '/'
+      return "/";
   }
 }
 
@@ -27,7 +29,7 @@ interface RoleGuardProps {
    * - Nếu undefined → cho phép mọi INTERNAL_ROLES.
    * - Admin luôn bypass allowedRoles.
    */
-  allowedRoles?: UserRole[]
+  allowedRoles?: UserRole[];
 }
 
 /**
@@ -42,8 +44,8 @@ interface RoleGuardProps {
  *   OK               → <Outlet />
  */
 export function RoleGuard({ allowedRoles }: RoleGuardProps) {
-  const { user, isLoading, isAuthenticated } = useAuth()
-  const location = useLocation()
+  const { user, isLoading, isAuthenticated } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return (
@@ -55,7 +57,7 @@ export function RoleGuard({ allowedRoles }: RoleGuardProps) {
           </p>
         </div>
       </div>
-    )
+    );
   }
 
   if (!isAuthenticated || !user) {
@@ -65,23 +67,22 @@ export function RoleGuard({ allowedRoles }: RoleGuardProps) {
         replace
         state={{ from: `${location.pathname}${location.search}` }}
       />
-    )
+    );
   }
 
-  const role = user.role?.trim().toLowerCase() as UserRole
+  const role = user.role?.trim().toLowerCase() as UserRole;
 
   // Khách hàng không được vào khu nội bộ
-  if (role === 'customer' || !INTERNAL_ROLES.includes(role)) {
-    return <Navigate to="/" replace />
+  if (role === "customer" || !INTERNAL_ROLES.includes(role)) {
+    return <Navigate to="/" replace />;
   }
 
   // Kiểm tra allowedRoles cụ thể (admin luôn pass)
-  if (allowedRoles && role !== 'admin' && !allowedRoles.includes(role)) {
-    return <Navigate to={getDefaultPath(role)} replace />
+  if (allowedRoles && role !== "admin" && !allowedRoles.includes(role)) {
+    return <Navigate to={getDefaultPath(role)} replace />;
   }
 
-  return <Outlet />
+  return <Outlet />;
 }
 
-export default RoleGuard
-
+export default RoleGuard;
