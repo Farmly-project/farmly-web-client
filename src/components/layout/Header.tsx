@@ -69,9 +69,9 @@ export function Header() {
     user?.role === "admin"
       ? "/admin/dashboard"
       : user?.role === "farm_staff"
-        ? "/farm/batches"
+        ? "/admin/farm/batches"
         : user?.role === "sales"
-          ? "/sales/orders"
+          ? "/admin/orders"
           : "/profile";
 
   return (
@@ -135,7 +135,7 @@ export function Header() {
               end={item.path === "/"}
               className={({ isActive }) => {
                 const active = checkItemActive(item.path, isActive);
-                return `m-2 ,inline-flex min-h-38px items-center justify-center rounded-full px-3.5 text-[13px] leading-none font-semibold whitespace-nowrap transition-all duration-200 select-none xl:px-4 xl:text-sm ${
+                return `inline-flex min-h-[38px] items-center justify-center rounded-full px-3.5 text-[13px] leading-none font-semibold whitespace-nowrap transition-all duration-200 select-none xl:px-4 xl:text-sm ${
                   active
                     ? "bg-[#1E462D] text-white shadow-2xs "
                     : "text-gray-700 hover:bg-[#F3F8F3] hover:text-[#1B4332]"

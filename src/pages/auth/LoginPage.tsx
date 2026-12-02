@@ -14,8 +14,8 @@ const ATTEMPTS_STORAGE_KEY = "farmly_login_failed_attempts";
 
 const ROLE_REDIRECT_MAP: Record<UserRole, string> = {
   customer: "/",
-  farm_staff: "/farm/batches",
-  sales: "/sales/orders",
+  farm_staff: "/admin/farm/batches",
+  sales: "/admin/orders",
   admin: "/admin/dashboard",
 };
 

@@ -69,7 +69,7 @@ const MENU_GROUPS: MenuGroup[] = [
   },
   {
     groupLabel: "Vận hành Nông trại",
-    roles: ["admin"],
+    roles: ["admin", "farm_staff"],
     items: [
       {
         to: "/admin/farm/batches",
@@ -131,10 +131,26 @@ export function AdminLayout() {
   };
 
   useEffect(() => {
-    void loadNotifications();
-    const timer = setInterval(() => void loadNotifications(), 45_000);
-    return () => clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let cancelled = false;
+    const fetchNotifs = () => {
+      internalApi
+        .getNotifications({ limit: 15 })
+        .then((res) => {
+          if (cancelled) return;
+          setNotifications(res.data.data.items ?? []);
+          setUnreadCount(res.data.data.unread_count ?? 0);
+        })
+        .catch(() => {
+          /* bỏ qua lỗi mạng nhẹ */
+        });
+    };
+
+    fetchNotifs();
+    const timer = setInterval(fetchNotifs, 45_000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
   }, []);
 
   const handleReadNotif = async (notif: NotificationItem) => {
@@ -142,10 +158,19 @@ export function AdminLayout() {
       await internalApi.markNotificationRead(notif.id);
       void loadNotifications();
     }
-    if (notif.type === "BATCH_NEAR_EXPIRY") navigate("/admin/orders");
-    else if (notif.type === "NEW_COMPLAINT") navigate("/admin/complaints");
-    else if (notif.type === "BATCH_EXPIRED_DISPOSAL_REQUIRED")
+    if (notif.type === "BATCH_NEAR_EXPIRY") {
+      navigate(role === "farm_staff" ? "/admin/farm/batches" : "/admin/orders");
+    } else if (
+      notif.type === "NEW_COMPLAINT" &&
+      (role === "admin" || role === "sales")
+    ) {
+      navigate("/admin/complaints");
+    } else if (
+      notif.type === "BATCH_EXPIRED_DISPOSAL_REQUIRED" &&
+      (role === "admin" || role === "farm_staff")
+    ) {
       navigate("/admin/farm/disposals");
+    }
     setNotifOpen(false);
   };
 
@@ -166,12 +191,12 @@ export function AdminLayout() {
     <div className="min-h-screen flex bg-[#F7FBF7] text-slate-800">
       {/* ── Sidebar ── */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-72 bg-farmly-mint border-r border-farmly-soft flex flex-col transition-transform duration-200 lg:static lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 h-dvh w-72 bg-farmly-mint border-r border-farmly-soft flex flex-col transition-transform duration-200 lg:sticky lg:top-0 lg:shrink-0 lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         {/* Logo */}
-        <div className="h-16 px-5 flex items-center justify-between border-b border-farmly-soft">
+        <div className="h-16 px-5 shrink-0 flex items-center justify-between border-b border-farmly-soft">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-farmly-dark text-white flex items-center justify-center shadow-sm">
               <Leaf size={20} />
@@ -240,7 +265,7 @@ export function AdminLayout() {
         </nav>
 
         {/* Logout */}
-        <div className="p-4 border-t border-farmly-soft">
+        <div className="mt-auto shrink-0 p-4 border-t border-farmly-soft">
           <button
             onClick={() => void handleLogout()}
             className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-farmly-soft bg-white text-farmly-dark text-sm font-semibold hover:bg-farmly-cream transition"

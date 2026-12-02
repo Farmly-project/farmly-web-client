@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
   BookOpen,
@@ -44,20 +45,21 @@ interface FarmBatchesPageProps {
   defaultView?: FarmViewMode;
 }
 
-const STATUS_BADGE: Record<BatchStatus, { label: string; className: string }> = {
-  growing: {
-    label: "Đang canh tác",
-    className: "bg-sky-50 text-sky-700 border border-sky-200",
-  },
-  in_stock: {
-    label: "Đã thu hoạch / Đang bán",
-    className: "bg-farmly-mint text-farmly-dark border border-farmly-soft",
-  },
-  sold_out: {
-    label: "Đã hết tồn",
-    className: "bg-slate-100 text-slate-600 border border-slate-200",
-  },
-};
+const STATUS_BADGE: Record<BatchStatus, { label: string; className: string }> =
+  {
+    growing: {
+      label: "Đang canh tác",
+      className: "bg-sky-50 text-sky-700 border border-sky-200",
+    },
+    in_stock: {
+      label: "Đã thu hoạch / Đang bán",
+      className: "bg-farmly-mint text-farmly-dark border border-farmly-soft",
+    },
+    sold_out: {
+      label: "Đã hết tồn",
+      className: "bg-slate-100 text-slate-600 border border-slate-200",
+    },
+  };
 
 function getDaysUntil(dateStr?: string | null): number | null {
   if (!dateStr) return null;
@@ -72,7 +74,24 @@ function getDaysUntil(dateStr?: string | null): number | null {
 export function FarmBatchesPage({
   defaultView = "batches",
 }: FarmBatchesPageProps) {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [activeView, setActiveView] = useState<FarmViewMode>(defaultView);
+
+  const handleSwitchView = (view: FarmViewMode) => {
+    setActiveView(view);
+    if (location.pathname.startsWith("/admin/farm/")) {
+      navigate(
+        view === "batches" ? "/admin/farm/batches" : "/admin/farm/disposals",
+      );
+    } else if (location.pathname.startsWith("/dashboard/farm/")) {
+      navigate(
+        view === "batches"
+          ? "/dashboard/farm/batches"
+          : "/dashboard/farm/disposals",
+      );
+    }
+  };
   const [banner, setBanner] = useState<{
     type: "success" | "error";
     text: string;
@@ -415,7 +434,7 @@ export function FarmBatchesPage({
       <div className="inline-flex p-1 rounded-2xl bg-white border border-farmly-soft gap-1">
         <button
           type="button"
-          onClick={() => setActiveView("batches")}
+          onClick={() => handleSwitchView("batches")}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition ${
             activeView === "batches"
               ? "bg-farmly-dark text-white shadow-sm"
@@ -428,7 +447,7 @@ export function FarmBatchesPage({
 
         <button
           type="button"
-          onClick={() => setActiveView("disposals")}
+          onClick={() => handleSwitchView("disposals")}
           className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition ${
             activeView === "disposals"
               ? "bg-farmly-dark text-white shadow-sm"
