@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
 import {
   Search,
@@ -31,7 +31,10 @@ export function Header() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-
+  const [avatarError, setAvatarError] = useState(false);
+  useEffect(() => {
+    setAvatarError(false);
+  }, [user?.avatar_url]);
   const cartCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const isFlashSaleRoute =
     location.pathname === "/products" &&
@@ -198,9 +201,18 @@ export function Header() {
               <Link
                 to={profileDestination}
                 aria-label="Tài khoản cá nhân"
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-[#1E462D] px-3.5 text-xs font-bold text-white shadow-2xs transition hover:bg-[#163622]"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-emerald-900/15 bg-[#1E462D] text-xs font-bold text-white shadow-2xs transition hover:bg-[#163622]"
               >
-                <User className="h-4 w-4 shrink-0" />
+                {user.avatar_url && !avatarError ? (
+                  <img
+                    src={user.avatar_url}
+                    alt={user.full_name || "Avatar"}
+                    className="h-full w-full object-cover"
+                    onError={() => setAvatarError(true)}
+                  />
+                ) : (
+                  <User className="h-4 w-4 shrink-0" />
+                )}
               </Link>
               <button
                 type="button"
