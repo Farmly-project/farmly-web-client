@@ -3,8 +3,8 @@
 // Admin → tất cả; Sales → Bán hàng; Warehouse → Kho.
 // verbatimModuleSyntax: import type cho mọi interface/type.
 
-import { useState, useEffect } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useState, useEffect } from "react";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   BarChart3,
   Bell,
@@ -14,137 +14,160 @@ import {
   LogOut,
   Menu,
   MessageSquareWarning,
-  Package,
   PackageCheck,
   Settings,
   Sprout,
   Trash2,
   Users,
-  Warehouse,
   X,
-} from 'lucide-react'
-import { useAuth } from '../hooks/useAuth'
-import type { UserRole } from '../contexts/AuthContext'
-import { internalApi } from '../services/internalApi'
-import type { NotificationItem } from '../types/internalTypes'
+} from "lucide-react";
+import { useAuth } from "../hooks/useAuth";
+import type { UserRole } from "../contexts/AuthContext";
+import { internalApi } from "../services/internalApi";
+import type { NotificationItem } from "../types/internalTypes";
 
 // ─── Menu ────────────────────────────────────────────────────────────────────
 
 interface MenuItem {
-  to: string
-  label: string
-  icon: React.ReactNode
+  to: string;
+  label: string;
+  icon: React.ReactNode;
 }
 
 interface MenuGroup {
-  groupLabel: string
-  roles: UserRole[]
-  items: MenuItem[]
+  groupLabel: string;
+  roles: UserRole[];
+  items: MenuItem[];
 }
 
 const MENU_GROUPS: MenuGroup[] = [
   {
-    groupLabel: 'Quản trị & Thống kê',
-    roles: ['admin'],
+    groupLabel: "Quản trị & Thống kê",
+    roles: ["admin"],
     items: [
-      { to: '/admin/dashboard', label: 'Tổng quan & Báo cáo', icon: <BarChart3 size={18} /> },
-      { to: '/admin/catalog',   label: 'Danh mục & Sản phẩm', icon: <FolderTree size={18} /> },
-      { to: '/admin/accounts',  label: 'Nhân sự nội bộ',      icon: <Users size={18} /> },
-      { to: '/admin/settings',  label: 'Cấu hình hệ thống',   icon: <Settings size={18} /> },
+      {
+        to: "/admin/dashboard",
+        label: "Tổng quan & Báo cáo",
+        icon: <BarChart3 size={18} />,
+      },
+      {
+        to: "/admin/catalog",
+        label: "Danh mục & Sản phẩm",
+        icon: <FolderTree size={18} />,
+      },
+      {
+        to: "/admin/accounts",
+        label: "Nhân sự nội bộ",
+        icon: <Users size={18} />,
+      },
+      {
+        to: "/admin/settings",
+        label: "Cấu hình hệ thống",
+        icon: <Settings size={18} />,
+      },
     ],
   },
   {
-    groupLabel: 'Vận hành Nông trại',
-    roles: ['admin'],
+    groupLabel: "Vận hành Nông trại",
+    roles: ["admin"],
     items: [
-      { to: '/admin/farm/batches',   label: 'Lô hàng, Nhật ký & QR', icon: <Sprout size={18} /> },
-      { to: '/admin/farm/disposals', label: 'Xuất hủy & Hao hụt',    icon: <Trash2 size={18} /> },
+      {
+        to: "/admin/farm/batches",
+        label: "Lô hàng, Nhật ký & QR",
+        icon: <Sprout size={18} />,
+      },
+      {
+        to: "/admin/farm/disposals",
+        label: "Xuất hủy & Hao hụt",
+        icon: <Trash2 size={18} />,
+      },
     ],
   },
   {
-    groupLabel: 'Bán hàng & CSKH',
-    roles: ['admin', 'sales'],
+    groupLabel: "Bán hàng & CSKH",
+    roles: ["admin", "sales"],
     items: [
-      { to: '/admin/orders',     label: 'Duyệt đơn FEFO & Giao vận',  icon: <PackageCheck size={18} /> },
-      { to: '/admin/complaints', label: 'Khiếu nại & Đổi trả 24h',   icon: <MessageSquareWarning size={18} /> },
+      {
+        to: "/admin/orders",
+        label: "Duyệt đơn FEFO & Giao vận",
+        icon: <PackageCheck size={18} />,
+      },
+      {
+        to: "/admin/complaints",
+        label: "Khiếu nại & Đổi trả 24h",
+        icon: <MessageSquareWarning size={18} />,
+      },
     ],
   },
-  {
-    groupLabel: 'Quản lý Kho',
-    roles: ['admin', 'warehouse'],
-    items: [
-      { to: '/admin/inventory',         label: 'Tồn kho & Cảnh báo', icon: <Warehouse size={18} /> },
-      { to: '/admin/inventory/batches', label: 'Lô hàng & Nhật ký',  icon: <Package size={18} /> },
-    ],
-  },
-]
+];
 
 const ROLE_BADGE: Record<string, string> = {
-  admin:      'Quản trị viên (Full quyền)',
-  sales:      'Nhân viên Bán hàng / CSKH',
-  warehouse:  'Thủ kho / Nhân viên Kho',
-  farm_staff: 'Kỹ sư / NV Nông trại',
-}
+  admin: "Quản trị viên (Full quyền)",
+  sales: "Nhân viên Bán hàng / CSKH",
+  warehouse: "Thủ kho / Nhân viên Kho",
+  farm_staff: "Kỹ sư / NV Nông trại",
+};
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function AdminLayout() {
-  const { user, logout } = useAuth()
-  const navigate = useNavigate()
-  const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [notifOpen, setNotifOpen] = useState(false)
-  const [notifications, setNotifications] = useState<NotificationItem[]>([])
-  const [unreadCount, setUnreadCount] = useState(0)
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
 
-  const role = (user?.role?.trim().toLowerCase() ?? '') as UserRole
+  const role = (user?.role?.trim().toLowerCase() ?? "") as UserRole;
 
   const loadNotifications = async () => {
     try {
-      const res = await internalApi.getNotifications({ limit: 15 })
-      setNotifications(res.data.data.items ?? [])
-      setUnreadCount(res.data.data.unread_count ?? 0)
+      const res = await internalApi.getNotifications({ limit: 15 });
+      setNotifications(res.data.data.items ?? []);
+      setUnreadCount(res.data.data.unread_count ?? 0);
     } catch {
       /* bỏ qua lỗi mạng nhẹ */
     }
-  }
+  };
 
   useEffect(() => {
-    void loadNotifications()
-    const timer = setInterval(() => void loadNotifications(), 45_000)
-    return () => clearInterval(timer)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    void loadNotifications();
+    const timer = setInterval(() => void loadNotifications(), 45_000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleReadNotif = async (notif: NotificationItem) => {
     if (!notif.read_at) {
-      await internalApi.markNotificationRead(notif.id)
-      void loadNotifications()
+      await internalApi.markNotificationRead(notif.id);
+      void loadNotifications();
     }
-    if (notif.type === 'BATCH_NEAR_EXPIRY') navigate('/admin/orders')
-    else if (notif.type === 'NEW_COMPLAINT') navigate('/admin/complaints')
-    else if (notif.type === 'BATCH_EXPIRED_DISPOSAL_REQUIRED') navigate('/admin/farm/disposals')
-    setNotifOpen(false)
-  }
+    if (notif.type === "BATCH_NEAR_EXPIRY") navigate("/admin/orders");
+    else if (notif.type === "NEW_COMPLAINT") navigate("/admin/complaints");
+    else if (notif.type === "BATCH_EXPIRED_DISPOSAL_REQUIRED")
+      navigate("/admin/farm/disposals");
+    setNotifOpen(false);
+  };
 
   const handleLogout = async () => {
-    await logout()
-    navigate('/login', { replace: true })
-  }
+    await logout();
+    navigate("/login", { replace: true });
+  };
 
   const visibleGroups = MENU_GROUPS.filter(
-    (g) => role === 'admin' || g.roles.includes(role),
-  )
+    (g) => role === "admin" || g.roles.includes(role),
+  );
 
   const redAlerts = notifications.filter(
-    (n) => !n.read_at && (n.level === 'danger' || n.level === 'red'),
-  )
+    (n) => !n.read_at && (n.level === "danger" || n.level === "red"),
+  );
 
   return (
     <div className="min-h-screen flex bg-[#F7FBF7] text-slate-800">
       {/* ── Sidebar ── */}
       <aside
         className={`fixed inset-y-0 left-0 z-40 w-72 bg-farmly-mint border-r border-farmly-soft flex flex-col transition-transform duration-200 lg:static lg:translate-x-0 ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         {/* Logo */}
@@ -176,7 +199,9 @@ export function AdminLayout() {
           <div className="mx-4 mt-4 p-3 rounded-xl bg-white/85 border border-farmly-soft">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-farmly-dot shrink-0" />
-              <p className="text-sm font-semibold text-farmly-dark truncate">{user.full_name}</p>
+              <p className="text-sm font-semibold text-farmly-dark truncate">
+                {user.full_name}
+              </p>
             </div>
             <span className="mt-1.5 inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-farmly-badge text-white">
               {ROLE_BADGE[role] ?? role}
@@ -200,8 +225,8 @@ export function AdminLayout() {
                     className={({ isActive }) =>
                       `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                         isActive
-                          ? 'bg-farmly-dark text-white shadow-sm'
-                          : 'text-farmly-dark hover:bg-white/75'
+                          ? "bg-farmly-dark text-white shadow-sm"
+                          : "text-farmly-dark hover:bg-white/75"
                       }`
                     }
                   >
@@ -281,7 +306,7 @@ export function AdminLayout() {
             >
               <Bell size={19} />
               {unreadCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-farmly-badge text-white text-[11px] font-bold flex items-center justify-center">
+                <span className="absolute -top-1.5 -right-1.5 min-w-20px h-5 px-1 rounded-full bg-farmly-badge text-white text-[11px] font-bold flex items-center justify-center">
                   {unreadCount}
                 </span>
               )}
@@ -296,8 +321,8 @@ export function AdminLayout() {
                   {unreadCount > 0 && (
                     <button
                       onClick={async () => {
-                        await internalApi.markAllNotificationsRead()
-                        void loadNotifications()
+                        await internalApi.markAllNotificationsRead();
+                        void loadNotifications();
                       }}
                       className="text-xs font-semibold text-farmly-dot hover:underline"
                     >
@@ -307,25 +332,31 @@ export function AdminLayout() {
                 </div>
                 <div className="max-h-80 overflow-y-auto divide-y divide-farmly-soft/60">
                   {notifications.length === 0 ? (
-                    <p className="p-6 text-center text-sm text-slate-500">Chưa có thông báo mới.</p>
+                    <p className="p-6 text-center text-sm text-slate-500">
+                      Chưa có thông báo mới.
+                    </p>
                   ) : (
                     notifications.map((n) => (
                       <button
                         key={n.id}
                         onClick={() => void handleReadNotif(n)}
                         className={`w-full text-left p-3.5 hover:bg-farmly-mint/40 transition block ${
-                          !n.read_at ? 'bg-farmly-cream/50' : ''
+                          !n.read_at ? "bg-farmly-cream/50" : ""
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-farmly-dark">{n.title}</span>
-                          {(n.level === 'danger' || n.level === 'red') && (
+                          <span className="text-xs font-bold text-farmly-dark">
+                            {n.title}
+                          </span>
+                          {(n.level === "danger" || n.level === "red") && (
                             <span className="px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-bold">
                               KHẨN
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-slate-600 mt-1 line-clamp-2">{n.body}</p>
+                        <p className="text-xs text-slate-600 mt-1 line-clamp-2">
+                          {n.body}
+                        </p>
                       </button>
                     ))
                   )}
@@ -341,8 +372,7 @@ export function AdminLayout() {
         </main>
       </div>
     </div>
-  )
+  );
 }
 
-export default AdminLayout
-
+export default AdminLayout;
